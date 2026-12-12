@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Test board - clinic queue</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F1F7FB;color:#12232E}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:8px 0 4px}
+p{font-size:14px;color:#5A7184;line-height:1.5;margin:0 0 16px}
+.card{background:#fff;border:1px solid #DCE9F2;border-radius:14px;padding:16px;margin-bottom:14px}
+button{width:100%;min-height:50px;border:0;border-radius:12px;font-size:16px;font-weight:600;margin-top:10px}
+.seed{background:#1273B0;color:#fff}
+.wipe{background:#FDF8F6;color:#9C4A3C;border:1px solid #E6D2CC}
+#out{font-size:13.5px;color:#12232E;white-space:pre-wrap;margin-top:12px;font-family:ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Test board</h1>
+  <p>This page fills the <b>test</b> board with made-up patients so the patient page can be seen working. Nothing here touches the real queue.</p>
+  <div class="card">
+    <button class="seed" id="seed">Seed 10 test patients</button>
+    <button class="wipe" id="wipe">Wipe every test row</button>
+    <div id="out">ready</div>
+  </div>
+</div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const SECRET = '475038de87cc7a9c6c12a530';
+const app = initializeApp({
+  apiKey: 'AIzaSyBlbmOTCoBdSfUIysl5D2T48lCKNLxJ9sM',
+  authDomain: 'clinic-queue-224ae.firebaseapp.com',
+  projectId: 'clinic-queue-224ae',
+  storageBucket: 'clinic-queue-224ae.firebasestorage.app',
+  messagingSenderId: '162916439313',
+  appId: '1:162916439313:web:214a976c5d55c1400e28b0',
+});
+const db = getFirestore(app);
+const ref = doc(db, 'public/liveTest');
+const out = document.getElementById('out');
+
+const NAMES = ['Aamir Sheikh','Bhavya Rao','Chetan Kumar','Divya Nair','Eshwar Prasad',
+  'Farhan Ali','Gayatri Iyer','Harish Gowda','Ishita Menon','Javed Khan','Kavya Reddy','Lokesh B'];
+
+document.getElementById('seed').onclick = async () => {
+  out.textContent = 'seeding...';
+  const now = Date.now();
+  const tokens = [];
+  tokens.push({ t: 1, s: 'done', test: true, name: 'TEST ' + NAMES[0] });
+  tokens.push({ t: 2, s: 'done', test: true, name: 'TEST ' + NAMES[1] });
+  tokens.push({ t: 3, s: 'serving', test: true, name: 'TEST ' + NAMES[2] });
+  for (let i = 0; i < 10; i++) {
+    tokens.push({ t: 4 + i, s: 'waiting', test: true, name: 'TEST ' + NAMES[3 + i] });
+  }
+  try {
+    await setDoc(ref, {
+      secret: SECRET,
+      testBoard: true,
+      servingToken: 3,
+      waitingCount: 10,
+      seenToday: 2,
+      avgWaitMin: 8,
+      doctorState: 'in',
+      doctorBackAt: null,
+      clinicPhone: '',
+      tokens,
+      updatedAt: now,
+    });
+    out.textContent = 'seeded: 12 test tokens, 003 in OPD, 10 waiting.\nPatient page: live.html?board=test&t=7';
+  } catch (e) { out.textContent = 'FAILED: ' + e.message; }
+};
+
+document.getElementById('wipe').onclick = async () => {
+  out.textContent = 'wiping...';
+  try {
+    await setDoc(ref, {
+      secret: SECRET,
+      testBoard: true,
+      servingToken: null,
+      waitingCount: 0,
+      seenToday: 0,
+      avgWaitMin: 0,
+      doctorState: 'in',
+      doctorBackAt: null,
+      clinicPhone: '',
+      tokens: [],
+      updatedAt: Date.now(),
+    });
+    const snap = await getDoc(ref);
+    const d = snap.data() || {};
+    out.textContent = 'wiped. rows now: ' + (Array.isArray(d.tokens) ? d.tokens.length : 0)
+      + ', waiting ' + (d.waitingCount || 0) + ', in OPD ' + (d.servingToken === null ? 'none' : d.servingToken);
+  } catch (e) { out.textContent = 'FAILED: ' + e.message; }
+};
+
+getDoc(ref).then(s => {
+  const d = s.exists() ? s.data() : null;
+  out.textContent = d ? ('board has ' + (d.tokens || []).length + ' rows') : 'board is empty (no document yet)';
+}).catch(e => { out.textContent = 'read failed: ' + e.message; });
+</script>
+</body>
+</html>
