@@ -1,0 +1,10 @@
+{
+  "name": "Clinic queue",
+  "short_name": "My token",
+  "display": "standalone",
+  "background_color": "#F1F7FB",
+  "theme_color": "#1273B0",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
