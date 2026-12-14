@@ -1,0 +1,14 @@
+{
+  "name": "OPD queue",
+  "short_name": "My token",
+  "start_url": "./patient.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F4EA",
+  "theme_color": "#24503A",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
