@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>auth test</title>
+<style>body{font:14px/1.5 system-ui;margin:24px;max-width:900px}input{font-size:16px;padding:8px;width:320px;margin:4px 0}
+pre{background:#f4f4f4;padding:12px;white-space:pre-wrap;word-break:break-all}button{font-size:16px;padding:10px 16px;margin-top:8px}</style>
+</head><body>
+<h2>Reception sign-in test</h2>
+<p>Types nothing to disk. Used once to check the new gate on the Sheet endpoint.</p>
+<input id="email" value="reception@clinicqueue.in"><br>
+<input id="pass" type="password" placeholder="password" autocomplete="off"><br>
+<button id="go">Sign in and test</button>
+<pre id="out">idle</pre>
+<script>
+const API_KEY = 'AIzaSyBlbmOTCoBdSfUIysl5D2T48lCKNLxJ9sM';
+const DEV = 'https://script.google.com/macros/s/AKfycbzjAKwniYx6W5c4wOEnqqTnfCLtgqGJ_SbG3BrrRWAZ/dev';
+const out = document.getElementById('out');
+const say = (s) => { out.textContent += '\n' + s; };
+document.getElementById('go').addEventListener('click', async () => {
+  out.textContent = 'working…';
+  const email = document.getElementById('email').value.trim();
+  const pass = document.getElementById('pass').value;
+  try {
+    const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + API_KEY, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password: pass, returnSecureToken: true})
+    });
+    const d = await r.json();
+    if (!d.idToken) { out.textContent = 'sign-in failed: ' + JSON.stringify(d).slice(0, 400); return; }
+    out.textContent = 'signed in as ' + d.email + ', token ' + d.idToken.length + ' chars';
+    const ti = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(d.idToken));
+    const t = await ti.json();
+    say('tokeninfo ' + ti.status + ': ' + JSON.stringify(t).slice(0, 700));
+    const ok = await fetch(DEV + '?action=state&idToken=' + encodeURIComponent(d.idToken));
+    const okText = await ok.text();
+    say('DEV state WITH token: ' + ok.status + ' -> ' + okText.slice(0, 200));
+    const no = await fetch(DEV + '?action=state');
+    say('DEV state WITHOUT token: ' + no.status + ' -> ' + (await no.text()).slice(0, 120));
+    const bad = await fetch(DEV + '?action=state&idToken=' + 'x'.repeat(200));
+    say('DEV state with junk token: ' + bad.status + ' -> ' + (await bad.text()).slice(0, 120));
+  } catch (e) {
+    out.textContent = 'threw: ' + e.message;
+  }
+});
+</script>
+</body></html>
