@@ -1378,8 +1378,8 @@ body{
 /* Bumped on every deploy. The page asks for its own file, no cache, and if the
    server has a newer build it reloads itself once with a cache-busting query -
    so a phone that opened an old copy catches up instead of staying stale. */
-const APP_VERSION = '2026-12-14.22';
-const BUILD_TIME = '22:39';
+const APP_VERSION = '2026-12-15.23';
+const BUILD_TIME = '01:55';
 
 /* The patient page reads this board from Firestore. Reception mirrors it after
    every change, in the background: the Sheet stays the record, and if Firestore
@@ -1766,7 +1766,19 @@ let boardAgain = false;
 
 function boardPayload() {
   const serving = state.patients.find(p => p.id === state.servingId) || null;
-  const tokens = state.patients.map(p => ({
+  /* Today only. Yesterday's finished rows stay in the Sheet for the record,
+     but they have no business on the patient screen: a stale token there is
+     what makes a patient think the queue is longer than it is. A row still
+     waiting or serving is kept whatever its date, because it is still real. */
+  const dayStart = (function () {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  })();
+  const keepOnBoard = p => p.id === state.servingId
+    || p.status === 'waiting' || p.status === 'serving'
+    || (p.addedAt || 0) >= dayStart;
+  const tokens = state.patients.filter(keepOnBoard).map(p => ({
     t: p.token,
     s: p.status === 'done' ? 'done'
       : p.status === 'noshow' ? 'noshow'
@@ -1837,6 +1849,10 @@ async function boardWrite() {
   if (CONFIG.mode !== 'remote') return;
   /* no sign-in, no mirror: Firestore would refuse it anyway */
   if (!boardUser) return;
+  /* nothing is mirrored until this phone has read the Sheet at least once.
+     Without this the page pushed the board it had in local storage, which on
+     a quiet morning is yesterday's queue, and the patient screen believed it. */
+  if (!boardLoaded) return;
   if (boardWriting) { boardAgain = true; return; }
   boardWriting = true;
   try {
@@ -2623,6 +2639,9 @@ async function startQueue() {
     render();
   }
   await refresh(!!cached);
+  /* draw once even when the first read changed nothing, so an empty queue
+     shows its own empty state instead of whatever the markup shipped with */
+  render();
   if (!unlocked) return;
   if (!timersOn) {
     timersOn = true;
