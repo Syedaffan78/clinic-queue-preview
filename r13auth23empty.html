@@ -364,7 +364,9 @@ input{font-family:inherit}
   transition:transform .16s var(--ease), background .16s var(--ease), box-shadow .16s var(--ease);
 }
 .btn-primary:active{transform:scale(.982);background:var(--blue-press);box-shadow:0 1px 1px rgba(29,90,122,.2)}
-.btn-primary[disabled]{opacity:.45;box-shadow:none}
+.btn-primary[disabled]{background:#E7E3D7;color:#8F9089;box-shadow:none;opacity:1;border:1px solid #DCD7C9}
+.btn-primary[disabled]:active{transform:none;background:#E7E3D7}
+button[disabled]{cursor:default}
 .btn-row{
   display:flex;
   gap:10px;
