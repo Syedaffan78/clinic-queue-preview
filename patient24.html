@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F1F7FB">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232C77A1'/%3E%3Ctext x='32' y='45' font-family='Inter,Arial,sans-serif' font-size='36' font-weight='600' fill='%23FFFFFF' text-anchor='middle'%3EQ%3C/text%3E%3C/svg%3E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Live queue · OPD</title>
+<style>
+:root{
+  --bg:#F1F7FB;
+  --bg-deep:#E7F1F8;
+  --surface:#FFFFFF;
+  --ink:#162934;
+  --ink-soft:#5A7180;
+  --ink-faint:#8AA0AD;
+  --line:#E2ECF3;
+  --blue:#2C77A1;
+  --blue-deep:#1D5A7A;
+  --blue-soft:#E5F1F8;
+  --sage:#EAF2EA;
+  --sage-ink:#3F6B54;
+  --shadow-md:0 2px 4px rgba(22,41,52,.04), 0 14px 28px -18px rgba(22,41,52,.28);
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100dvh;
+  font-family:var(--font);
+  color:var(--ink);
+  background:
+    radial-gradient(120% 60% at 50% 0%, #FBFDFE 0%, rgba(251,253,254,0) 60%),
+    linear-gradient(180deg,#F5FAFD 0%, var(--bg) 42%, var(--bg-deep) 100%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+.wrap{
+  max-width:460px;
+  margin:0 auto;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+}
+.top{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:4px 2px 14px;
+}
+.top h1{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.top .sub{margin:3px 0 0;font-size:12.5px;color:var(--ink-faint);letter-spacing:.01em}
+.live{
+  display:flex;align-items:center;justify-content:flex-end;gap:6px;
+  font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--ink-faint);padding-top:3px;white-space:nowrap;
+}
+.live .dot{
+  width:7px;height:7px;border-radius:50%;background:#9CB4C0;
+  transition:background .3s ease, box-shadow .3s ease;
+}
+.live.on{color:var(--sage-ink)}
+.live.on .dot{background:#4E9A6E;box-shadow:0 0 0 3px rgba(78,154,110,.16)}
+.live.off{color:#9C6B4A}
+.live.off .dot{background:#C98A5E}
+
+.topcol{display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+.langs{display:flex;gap:4px}
+.langs button{
+  font:inherit;font-size:11.5px;font-weight:600;
+  min-width:68px;text-align:center;white-space:nowrap;
+  padding:5px 9px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);color:var(--ink-soft);
+}
+.langs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:16px 18px 18px;
+  box-shadow:var(--shadow-md);
+  margin-bottom:12px;
+}
+.eyebrow{
+  font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--ink-faint);
+}
+.big{
+  font-size:clamp(52px,19vw,78px);
+  font-weight:600;
+  letter-spacing:-.035em;
+  line-height:1.02;
+  font-variant-numeric:tabular-nums;
+  margin:6px 0 0;
+  color:var(--blue-deep);
+  transition:opacity .25s ease;
+}
+.big.dim{color:#C3D4DE}
+.big.flash{animation:flash .6s ease}
+@keyframes flash{0%{opacity:.25;transform:translateY(-3px)}100%{opacity:1;transform:none}}
+.nowsub{margin:8px 0 0;font-size:13.5px;color:var(--ink-soft);line-height:1.45}
+
+.you .big{color:var(--ink)}
+.ahead{margin:10px 0 0;font-size:15px;font-weight:550;color:var(--ink)}
+.wait{margin:4px 0 0;font-size:13.5px;color:var(--ink-soft)}
+
+.doc{display:flex;align-items:center;gap:10px 12px;padding:14px 18px;flex-wrap:wrap}
+.pill{
+  display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;white-space:nowrap;
+  font-size:13px;font-weight:600;letter-spacing:.005em;
+  padding:8px 13px;border-radius:999px;
+  background:#F2F6F9;color:var(--ink-soft);
+}
+.pill .d{width:8px;height:8px;border-radius:50%;background:#B4C6D0}
+.pill.in{background:var(--sage);color:var(--sage-ink)}
+.pill.in .d{background:#4E9A6E;box-shadow:0 0 0 3px rgba(78,154,110,.18)}
+.pill.away{background:#FBECEA;color:#9E3B2E}
+.pill.away .d{background:#C0503F;box-shadow:0 0 0 3px rgba(192,80,63,.16)}
+.pill.done{background:#FBECEA;color:#9E3B2E}
+.pill.done .d{background:#C0503F}
+.you.turn{background:#EAF6EE;border-color:#BFE0CB;box-shadow:0 2px 4px rgba(47,107,71,.08), 0 14px 28px -18px rgba(47,107,71,.35)}
+.you.turn .ahead{color:#2F6B47}
+.you.turn .wait{color:#3F6B54}
+.docnote{margin:0;flex:1 1 150px;min-width:0;font-size:12.5px;color:var(--ink-faint);line-height:1.45}
+
+.note{
+  margin:14px 2px 0;font-size:13.5px;line-height:1.55;color:var(--ink-soft);
+  min-height:20px;
+}
+.note b{font-weight:600;color:var(--ink)}
+.foot{
+  margin:18px 2px 0;font-size:11.5px;color:#A6B8C2;letter-spacing:.02em;
+  display:flex;justify-content:space-between;gap:10px;
+}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){
+  .big.flash{animation:none}
+}
+.note .call{color:var(--blue-deep);font-weight:600;text-decoration:underline}
+.nowstats{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:13px;color:var(--ink-soft)}
+.nowstats b{font-size:15px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.nowstats .sep{color:var(--ink-faint)}
+.install{margin:14px 0 4px;padding:14px 16px;background:#fff;border:1px solid #DCE9F2;border-radius:14px;text-align:center}
+.installHint{font-size:13.5px;line-height:1.45;color:#5A7184}
+.installBtn{margin-top:10px;width:100%;min-height:44px;border:0;border-radius:11px;background:#1273B0;color:#fff;font-size:15px;font-weight:600}
+.testbar{background:#FFF3D6;color:#7A5B00;border-bottom:1px solid #F0DDA8;font-size:12.5px;padding:8px 12px;text-align:center;font-weight:600;letter-spacing:.01em}
+
+/* =====================================================================
+   BUILD 16 - the reception palette on the patient page, and bigger numbers.
+   Same screen, same behaviour; the numbers the patient came for are louder.
+   ===================================================================== */
+:root{
+  --bg:#F7F3E9;
+  --bg-deep:#F1ECDE;
+  --surface:#FFFFFF;
+  --ink:#1E2B24;
+  --ink-soft:#5D6B62;
+  --ink-faint:#8B978D;
+  --line:#E6E1D2;
+  --line-strong:#D9D2BE;
+  --blue:#1F4A3C;
+  --blue-deep:#173B30;
+  --blue-soft:#E7EFE8;
+  --sage:#E7EFE8;
+  --sage-ink:#2F5A46;
+  --shadow-md:0 2px 4px rgba(30,43,36,.04), 0 14px 28px -18px rgba(30,43,36,.22);
+}
+body{background:linear-gradient(180deg,#FAF7EF 0%, var(--bg) 40%, var(--bg-deep) 100%)}
+.card{border-radius:16px;border:1px solid var(--line)}
+
+/* the number they came to see */
+#nowToken{font-size:92px;line-height:.9;letter-spacing:-.05em;font-weight:650;color:var(--blue)}
+#nowToken.dim{color:#C9C3B0}
+#myToken{font-size:78px;line-height:.9;letter-spacing:-.05em;font-weight:650;color:var(--ink)}
+.nowsub{margin-top:10px;font-size:17px;font-weight:550;color:var(--ink);line-height:1.35}
+.nowstats{margin-top:12px;font-size:15px;color:var(--ink-soft);gap:8px}
+.nowstats b{font-size:20px;font-weight:650;color:var(--ink)}
+.ahead{margin-top:12px;font-size:20px;font-weight:650;color:#2F5A46;line-height:1.3}
+.wait{margin-top:6px;font-size:16.5px;font-weight:550;color:var(--ink-soft)}
+
+/* the doctor line */
+.pill{padding:8px 14px;font-size:15px;font-weight:600}
+.pill .d{width:9px;height:9px}
+.docnote{font-size:13.5px;color:var(--ink-soft)}
+#docText{font-size:15px}
+
+/* the small print stays small, but readable */
+.updated,.readonly{font-size:12.5px;color:var(--ink-faint)}
+.hometip{font-size:14px;color:var(--ink-soft);line-height:1.45}
+.live{font-weight:600;letter-spacing:.06em}
+.live.on{color:#2F5A46}
+.live.on .dot{background:#2F5A46}
+.hdr h1{font-size:20px;letter-spacing:-.02em}
+.hdr .sub{font-size:13.5px;color:var(--ink-soft)}
+.langs button{border-radius:999px}
+.langs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* ---------- language picker ---------- */
+.langbtn{
+  display:inline-flex;align-items:center;gap:5px;
+  height:34px;padding:0 12px;border-radius:999px;
+  border:1px solid var(--line-strong);background:var(--surface);
+  color:var(--ink);font-size:13px;font-weight:650;letter-spacing:.04em;
+}
+.langbtn svg{width:14px;height:14px;stroke:var(--ink-soft);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.langmodal{position:fixed;inset:0;z-index:90;background:rgba(30,43,36,.42);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s var(--ease)}
+.langmodal[hidden]{display:none}
+.langmodal.open{opacity:1}
+.lm-card{
+  position:relative;width:100%;max-width:520px;background:var(--surface);
+  border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -18px 40px -24px rgba(30,43,36,.35);
+  transform:translateY(12px);transition:transform .18s var(--ease);
+}
+.langmodal.open .lm-card{transform:translateY(0)}
+.lm-card h3{margin:0 0 10px;font-size:16px;color:var(--ink)}
+.lm-x{position:absolute;top:10px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#F7F4EA;color:var(--ink-soft);font-size:20px;line-height:1}
+.lm-row{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:14px 12px;border-radius:12px;border:1px solid var(--line);
+  background:#FBF8F0;color:var(--ink);font-size:17px;font-weight:550;margin-bottom:8px;
+}
+.lm-row i{font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--ink-faint)}
+.lm-row.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.lm-row.on i{color:var(--blue)}
+html[dir="rtl"] .lm-row,html[dir="rtl"] .hdr{text-align:right}
+html[dir="rtl"] .live{margin-inline-start:0}
+html[lang="ur"] *,html[lang="hi"] *,html[lang="mr"] *{line-height:1.7}
+html[lang="ur"] #nowToken,html[lang="ur"] #myToken,html[lang="hi"] #nowToken,html[lang="hi"] #myToken,html[lang="mr"] #nowToken,html[lang="mr"] #myToken{line-height:1.02}
+html[lang="ur"] .lm-card h3,html[lang="ur"] .langbtn{line-height:1.4}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+</head>
+<body>
+<div id="testbar" class="testbar" hidden>TEST DATA - these are made-up patients, not a real clinic</div>
+<main class="wrap">
+
+  <header class="top">
+    <div>
+      <h1 id="title">OPD queue</h1>
+      <p class="sub" id="sub">Live · updates by itself</p>
+    </div>
+    <div class="topcol">
+      <button class="langbtn" id="langBtn" type="button" aria-haspopup="dialog">
+        <span id="langCode">EN</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="live" id="live"><span class="dot"></span><span id="liveText">connecting</span></div>
+    </div>
+  </header>
+
+  <section class="card now">
+    <div class="eyebrow" id="ebNow">In OPD right now</div>
+    <div class="big dim" id="nowToken">—</div>
+    <p class="nowsub" id="nowSub">Getting today's queue…</p>
+    <p class="nowstats" id="nowStats"></p>
+  </section>
+
+  <section class="card you" id="youCard">
+    <div class="eyebrow" id="ebMine">Your token</div>
+    <div class="big" id="myToken">—</div>
+    <p class="ahead" id="aheadLine">—</p>
+    <p class="wait" id="waitLine"></p>
+  </section>
+
+  <section class="card doc" id="docCard">
+    <span class="pill" id="docPill"><span class="d"></span><span id="docText">Doctor</span></span>
+    <p class="docnote" id="docNote"></p>
+  </section>
+
+  <p class="note" id="note"></p>
+
+  <p class="foot">
+    <span id="updated">—</span>
+    <span id="readonly">Read only</span>
+  </p>
+
+</main>
+
+<div class="langmodal" id="langModal" hidden>
+  <div class="lm-card" role="dialog" aria-modal="true" aria-label="Language">
+    <button class="lm-x" id="lmClose" type="button" aria-label="Close">&times;</button>
+    <h3>Language</h3>
+    <button class="lm-row" type="button" data-lang="en"><span>English</span><i>EN</i></button>
+    <button class="lm-row" type="button" data-lang="hi"><span>हिन्दी</span><i>HI</i></button>
+    <button class="lm-row" type="button" data-lang="ur"><span>اردو</span><i>UR</i></button>
+    <button class="lm-row" type="button" data-lang="mr"><span>मराठी</span><i>MR</i></button>
+    <button class="lm-row" type="button" data-lang="kn"><span>ಕನ್ನಡ</span><i>KN</i></button>
+  </div>
+</div>
+
+<div id="install" class="install" hidden>
+  <div id="installHint" class="installHint"></div>
+  <button id="installBtn" class="installBtn" hidden>Add to Home Screen</button>
+</div>
+
+<script>
+/* =====================================================================
+   PATIENT LIVE TOKEN PAGE  —  read only, nothing to tap, nothing to edit.
+
+   It asks the clinic backend one question and draws the answer:
+     GET  ?action=public&id=<patient id>
+       -> { ok, at, doctorIn, servingToken, waitingCount, seenToday,
+            avgMin, you:{found,token,status,ahead,waitMin} }
+
+   The backend sends only what this page needs: token numbers and counts.
+   No names, no phone numbers, no patient list. Nothing is ever written.
+   ===================================================================== */
+
+/* The board lives in Firestore. This page only ever listens: it never writes,
+   and the document it reads holds token numbers and counts, no names or phones. */
+const CONFIG = {
+  firebase: {
+    apiKey: 'AIzaSyBlbmOTCoBdSfUIysl5D2T48lCKNLxJ9sM',
+    authDomain: 'clinic-queue-224ae.firebaseapp.com',
+    projectId: 'clinic-queue-224ae',
+    storageBucket: 'clinic-queue-224ae.firebasestorage.app',
+    messagingSenderId: '162916439313',
+    appId: '1:162916439313:web:214a976c5d55c1400e28b0',
+  },
+  docPath: (new URLSearchParams(location.search).get('board') || '').trim() === 'test'
+    ? 'public/liveTest' : 'public/live',
+};
+
+/* How old the clinic's own board may be before this screen stops presenting
+   it as current. The timestamp is the board document's own updatedAt, not this
+   phone's last fetch: a phone receives a day-old document the moment the page
+   opens, so a fetch time would always look fresh and a frozen board would keep
+   reading as live. */
+const BOARD_STALE_MS = 30 * 60 * 1000;
+let boardAt = 0;
+
+const $ = id => document.getElementById(id);
+const el = {
+  title: $('title'), sub: $('sub'), ebNow: $('ebNow'), ebMine: $('ebMine'), readonly: $('readonly'),
+  live: $('live'), liveText: $('liveText'),
+  nowToken: $('nowToken'), nowSub: $('nowSub'), nowStats: $('nowStats'),
+  youCard: $('youCard'), myToken: $('myToken'), aheadLine: $('aheadLine'), waitLine: $('waitLine'),
+  docPill: $('docPill'), docText: $('docText'), docNote: $('docNote'), docCard: $('docCard'),
+  note: $('note'), updated: $('updated'),
+};
+
+const params = new URLSearchParams(location.search);
+/* The link carries the patient's id and token. A phone that has already opened
+   a link remembers them, so the icon on the home screen opens that same
+   patient instead of a page with no token. A fresh link always wins. */
+const LINK_KEY = 'clinic.patient.link';
+let patientId = (params.get('id') || '').trim();
+let tokenNum = Number((params.get('t') || '').trim()) || 0;
+if (patientId && tokenNum) {
+  try { localStorage.setItem(LINK_KEY, patientId + '|' + tokenNum); } catch (e) {}
+} else {
+  try {
+    const kept = String(localStorage.getItem(LINK_KEY) || '').split('|');
+    if (kept.length === 2 && kept[0]) {
+      patientId = kept[0];
+      tokenNum = Number(kept[1]) || 0;
+    }
+  } catch (e) {}
+}
+
+const pad3 = n => String(n).padStart(3, '0');
+
+function clockTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+}
+
+/* ---------- two languages ---------- */
+const T = {
+  en: {
+    title: 'OPD queue', sub: 'Live · updates by itself', ebNow: 'In OPD right now',
+    ebMine: 'Your token', readonly: 'Read only',
+    none: 'Nobody has been called in yet today.',
+    inside: function (t, n) { return 'Token ' + t + ' is inside.' + (n ? ' ' + n + ' still waiting.' : ''); },
+    docIn: 'Doctor is in OPD', docBreak: 'Doctor is on a break', docWard: 'Doctor is in the ward',
+    docDone: 'Doctor is done for today',
+    noteIn: 'Seeing patients now.', noteFirst: 'In OPD. The first patient will be called shortly.',
+    noteBreakBack: function (b) { return 'Back around ' + b + '. The wait estimate is paused.'; },
+    noteBreak: 'The wait estimate is paused.',
+    noteWard: 'Your turn starts when they are back in OPD. The wait estimate is paused.',
+    noteDone: 'No more tokens will be called today.',
+    next: 'You are next in line.',
+    aheadOne: '1 patient is ahead of you.', ahead: function (n) { return n + ' patients are ahead of you.'; },
+    yourTurn: 'It is your turn.', goIn: 'Please go in to the doctor now.',
+    seen: 'You have been seen today.', finished: 'Get well soon.',
+    waitBack: 'Waiting for the doctor to come back.', waitNone: 'No more tokens today.',
+    stayClose: 'Stay close to the OPD.',
+    mins: function (m) { return 'about ' + m + ' min to go.'; },
+    hours: function (h, m) { return m ? 'about ' + h + ' h ' + m + ' min to go.' : 'about ' + h + ' h to go.'; },
+    soon: 'any moment now',
+    keepOpen: '<b>Keep this page open.</b> It moves by itself as the queue moves.',
+    waitHome: '<b>You can wait at home.</b> Leave when your token is about 20 minutes away.',
+    notPresent: 'You were marked as not present.', goReception: 'Please go to the reception desk.',
+    noLink: '<b>Open the link your clinic sent you.</b> Your token is in that link.',
+    notFound: function (t) { return 'We cannot find token ' + t + ' for today.'; },
+    closedDesk: 'This token was closed at the desk today.',
+    askDesk: 'Ask at the desk',
+    callClinic: 'Call the clinic',
+    orCall: 'or call the clinic.',
+    stillWaiting: 'still waiting', inQueueToday: 'in the queue today',
+    updated: 'Updated ', live: 'live', reconnecting: 'reconnecting', connecting: 'connecting',
+    ago: function (s) { return s < 60 ? s + 's ago' : Math.floor(s / 60) + 'm ago'; },
+    noToken: 'No token in this link', notConnected: 'Not connected · retrying', notUpdating: 'not updating'
+  },
+  kn: {
+    title: 'ಒಪಿಡಿ ಸರದಿ', sub: 'ಲೈವ್ · ತಾನೇ ಬದಲಾಗುತ್ತದೆ', ebNow: 'ಈಗ ಒಪಿಡಿಯಲ್ಲಿ',
+    ebMine: 'ನಿಮ್ಮ ಟೋಕನ್', readonly: 'ಓದಲು ಮಾತ್ರ',
+    none: 'ಇಂದು ಇನ್ನೂ ಯಾರನ್ನೂ ಒಳಗೆ ಕರೆಯಲಾಗಿಲ್ಲ.',
+    inside: function (t, n) { return 'ಟೋಕನ್ ' + t + ' ಒಳಗಿದೆ.' + (n ? ' ಇನ್ನೂ ' + n + ' ಜನ ಕಾಯುತ್ತಿದ್ದಾರೆ.' : ''); },
+    docIn: 'ವೈದ್ಯರು ಒಪಿಡಿಯಲ್ಲಿದ್ದಾರೆ', docBreak: 'ವೈದ್ಯರು ವಿರಾಮದಲ್ಲಿದ್ದಾರೆ',
+    docWard: 'ವೈದ್ಯರು ವಾರ್ಡ್‌ನಲ್ಲಿದ್ದಾರೆ', docDone: 'ಇಂದಿಗೆ ವೈದ್ಯರ ಕೆಲಸ ಮುಗಿದಿದೆ',
+    noteIn: 'ಈಗ ರೋಗಿಗಳನ್ನು ನೋಡುತ್ತಿದ್ದಾರೆ.', noteFirst: 'ಒಪಿಡಿಯಲ್ಲಿದ್ದಾರೆ. ಮೊದಲ ರೋಗಿಯನ್ನು ಶೀಘ್ರದಲ್ಲೇ ಕರೆಯಲಾಗುತ್ತದೆ.',
+    noteBreakBack: function (b) { return b + ' ಸುಮಾರಿಗೆ ವಾಪಸ್. ಕಾಯುವ ಸಮಯದ ಅಂದಾಜು ನಿಂತಿದೆ.'; },
+    noteBreak: 'ಕಾಯುವ ಸಮಯದ ಅಂದಾಜು ನಿಂತಿದೆ.',
+    noteWard: 'ಅವರು ಒಪಿಡಿಗೆ ವಾಪಸ್ ಬಂದ ನಂತರ ನಿಮ್ಮ ಸರದಿ ಬರುತ್ತದೆ. ಅಂದಾಜು ನಿಂತಿದೆ.',
+    noteDone: 'ಇಂದು ಇನ್ನು ಟೋಕನ್ ಕರೆಯಲಾಗುವುದಿಲ್ಲ.',
+    next: 'ನೀವು ಮುಂದಿನ ಸರದಿಯಲ್ಲಿದ್ದೀರಿ.',
+    aheadOne: 'ನಿಮ್ಮ ಮುಂದೆ 1 ಜನ ಇದ್ದಾರೆ.', ahead: function (n) { return 'ನಿಮ್ಮ ಮುಂದೆ ' + n + ' ಜನ ಇದ್ದಾರೆ.'; },
+    yourTurn: 'ನಿಮ್ಮ ಸರದಿ ಬಂದಿದೆ.', goIn: 'ದಯವಿಟ್ಟು ಈಗ ವೈದ್ಯರ ಬಳಿ ಒಳಗೆ ಹೋಗಿ.',
+    seen: 'ಇಂದು ನಿಮ್ಮನ್ನು ನೋಡಲಾಗಿದೆ.', finished: 'ಆರೋಗ್ಯವಾಗಿರಿ.',
+    waitBack: 'ವೈದ್ಯರು ವಾಪಸ್ ಬರುವವರೆಗೆ ಕಾಯುತ್ತಿದ್ದೇವೆ.', waitNone: 'ಇಂದು ಇನ್ನು ಟೋಕನ್ ಇಲ್ಲ.',
+    stayClose: 'ಒಪಿಡಿ ಹತ್ತಿರದಲ್ಲೇ ಇರಿ.',
+    mins: function (m) { return 'ಸುಮಾರು ' + m + ' ನಿಮಿಷ ಬಾಕಿ.'; },
+    hours: function (h, m) { return m ? 'ಸುಮಾರು ' + h + ' ಗಂ ' + m + ' ನಿಮಿಷ ಬಾಕಿ.' : 'ಸುಮಾರು ' + h + ' ಗಂ ಬಾಕಿ.'; },
+    soon: 'ಯಾವುದೇ ಕ್ಷಣದಲ್ಲಿ',
+    keepOpen: '<b>ಈ ಪುಟವನ್ನು ತೆರೆದಿಡಿ.</b> ಸರದಿ ಚಲಿಸಿದಂತೆ ಇದು ತಾನೇ ಬದಲಾಗುತ್ತದೆ.',
+    waitHome: '<b>ನೀವು ಮನೆಯಲ್ಲಿ ಕಾಯಬಹುದು.</b> ನಿಮ್ಮ ಟೋಕನ್ ಸುಮಾರು 20 ನಿಮಿಷ ದೂರವಿದ್ದಾಗ ಹೊರಡಿ.',
+    notPresent: 'ನೀವು ಬರಲಿಲ್ಲ ಎಂದು ಗುರುತಿಸಲಾಗಿದೆ.', goReception: 'ದಯವಿಟ್ಟು ಸ್ವಾಗತ ಕೌಂಟರ್‌ಗೆ ಹೋಗಿ.',
+    noLink: '<b>ನಿಮ್ಮ ಕ್ಲಿನಿಕ್ ಕಳುಹಿಸಿದ ಲಿಂಕ್ ತೆರೆಯಿರಿ.</b> ನಿಮ್ಮ ಟೋಕನ್ ಆ ಲಿಂಕ್‌ನಲ್ಲಿದೆ.',
+    notFound: function (t) { return 'ಇಂದಿನ ಟೋಕನ್ ' + t + ' ನಮಗೆ ಸಿಗುತ್ತಿಲ್ಲ.'; },
+    closedDesk: 'ಈ ಟೋಕನ್ ಅನ್ನು ಇಂದು ಕೌಂಟರ್‌ನಲ್ಲಿ ಮುಚ್ಚಲಾಗಿದೆ.',
+    askDesk: 'ಕೌಂಟರ್‌ನಲ್ಲಿ ಕೇಳಿ',
+    callClinic: 'ಕ್ಲಿನಿಕ್‌ಗೆ ಕರೆ ಮಾಡಿ',
+    orCall: 'ಅಥವಾ ಕ್ಲಿನಿಕ್‌ಗೆ ಕರೆ ಮಾಡಿ.',
+    stillWaiting: 'ಜನ ಕಾಯುತ್ತಿದ್ದಾರೆ', inQueueToday: 'ಇಂದಿನ ಒಟ್ಟು ಸರದಿ',
+    updated: 'ಬದಲಾಗಿದೆ ', live: 'ಲೈವ್', reconnecting: 'ಮತ್ತೆ ಸಂಪರ್ಕಿಸುತ್ತಿದೆ', connecting: 'ಸಂಪರ್ಕಿಸುತ್ತಿದೆ',
+    ago: function (s) { return s < 60 ? s + ' ಸೆ ಹಿಂದೆ' : Math.floor(s / 60) + ' ನಿ ಹಿಂದೆ'; },
+    noToken: 'ಈ ಲಿಂಕ್‌ನಲ್ಲಿ ಟೋಕನ್ ಇಲ್ಲ', notConnected: 'ಸಂಪರ್ಕವಿಲ್ಲ · ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತಿದೆ', notUpdating: 'ಬದಲಾಗುತ್ತಿಲ್ಲ'
+  },
+  hi: {
+    title: 'ओपीडी कतार', sub: 'लाइव · अपने आप बदलता है', ebNow: 'अभी ओपीडी में',
+    ebMine: 'आपका टोकन', readonly: 'केवल पढ़ने के लिए',
+    none: 'आज अभी तक किसी को अंदर नहीं बुलाया गया।',
+    inside: function (t, n) { return 'टोकन ' + t + ' अंदर है।' + (n ? ' ' + n + ' लोग अभी इंतज़ार कर रहे हैं।' : ''); },
+    docIn: 'डॉक्टर ओपीडी में हैं', docBreak: 'डॉक्टर ब्रेक पर हैं',
+    docWard: 'डॉक्टर वार्ड में हैं', docDone: 'डॉक्टर का आज का काम पूरा हुआ',
+    noteIn: 'अभी मरीज़ देख रहे हैं।', noteFirst: 'ओपीडी में हैं। पहला मरीज़ जल्द बुलाया जाएगा।',
+    noteBreakBack: function (b) { return 'लगभग ' + b + ' बजे वापस। इंतज़ार का अंदाज़ा रुका हुआ है।'; },
+    noteBreak: 'इंतज़ार का अंदाज़ा रुका हुआ है।',
+    noteWard: 'वे ओपीडी में लौटें तब आपकी बारी शुरू होगी। अंदाज़ा रुका हुआ है।',
+    noteDone: 'आज और टोकन नहीं बुलाए जाएँगे।',
+    next: 'अगली बारी आपकी है।',
+    aheadOne: 'आपसे पहले 1 मरीज़ है।', ahead: function (n) { return n + ' मरीज़ आपसे पहले हैं।'; },
+    yourTurn: 'आपकी बारी है।', goIn: 'कृपया अब डॉक्टर के पास अंदर जाएँ।',
+    seen: 'आज आपको देख लिया गया है।', finished: 'जल्दी ठीक हों।',
+    waitBack: 'डॉक्टर के वापस आने का इंतज़ार है।', waitNone: 'आज और टोकन नहीं।',
+    stayClose: 'ओपीडी के पास ही रहें।',
+    mins: function (m) { return 'लगभग ' + m + ' मिनट बाकी।'; },
+    hours: function (h, m) { return m ? 'लगभग ' + h + ' घंटे ' + m + ' मिनट बाकी।' : 'लगभग ' + h + ' घंटे बाकी।'; },
+    soon: 'कभी भी',
+    keepOpen: '<b>यह पेज खुला रखें।</b> कतार बढ़ने पर यह अपने आप बदलता है।',
+    waitHome: '<b>आप घर पर इंतज़ार कर सकते हैं।</b> जब आपका टोकन लगभग 20 मिनट दूर हो तब निकलें।',
+    notPresent: 'आपको अनुपस्थित दर्ज किया गया है।', goReception: 'कृपया रिसेप्शन पर जाएँ।',
+    noLink: '<b>क्लिनिक का भेजा लिंक खोलें।</b> आपका टोकन उसी लिंक में है।',
+    notFound: function (t) { return 'आज का टोकन ' + t + ' नहीं मिल रहा।'; },
+    closedDesk: 'यह टोकन आज काउंटर पर बंद किया गया।',
+    askDesk: 'काउंटर पर पूछें', callClinic: 'क्लिनिक को कॉल करें', orCall: 'या क्लिनिक को कॉल करें।',
+    stillWaiting: 'अभी इंतज़ार में', inQueueToday: 'आज की कुल कतार',
+    updated: 'अपडेट ', live: 'लाइव', reconnecting: 'फिर जुड़ रहा है', connecting: 'जुड़ रहा है',
+    ago: function (s) { return s < 60 ? s + ' सेकंड पहले' : Math.floor(s / 60) + ' मिनट पहले'; },
+    noToken: 'इस लिंक में टोकन नहीं', notConnected: 'कनेक्शन नहीं · फिर कोशिश', notUpdating: 'अपडेट नहीं हो रहा'
+  },
+  mr: {
+    title: 'ओपीडी रांग', sub: 'लाइव्ह · स्वतः बदलते', ebNow: 'आता ओपीडीमध्ये',
+    ebMine: 'तुमचे टोकन', readonly: 'फक्त वाचण्यासाठी',
+    none: 'आज अजून कोणालाही आत बोलावले नाही.',
+    inside: function (t, n) { return 'टोकन ' + t + ' आत आहे.' + (n ? ' ' + n + ' जण अजून वाट पाहत आहेत.' : ''); },
+    docIn: 'डॉक्टर ओपीडीमध्ये आहेत', docBreak: 'डॉक्टर विश्रांतीवर आहेत',
+    docWard: 'डॉक्टर वॉर्डमध्ये आहेत', docDone: 'डॉक्टरांचे आजचे काम संपले',
+    noteIn: 'आता रुग्ण पाहत आहेत.', noteFirst: 'ओपीडीमध्ये आहेत. पहिला रुग्ण लवकरच बोलावला जाईल.',
+    noteBreakBack: function (b) { return 'सुमारे ' + b + ' ला परत. वाट पाहण्याचा अंदाज थांबला आहे.'; },
+    noteBreak: 'वाट पाहण्याचा अंदाज थांबला आहे.',
+    noteWard: 'ते ओपीडीमध्ये परत आल्यावर तुमची पाळी सुरू होईल. अंदाज थांबला आहे.',
+    noteDone: 'आज आणखी टोकन बोलावले जाणार नाहीत.',
+    next: 'पुढची पाळी तुमची आहे.',
+    aheadOne: 'तुमच्या आधी 1 रुग्ण आहे.', ahead: function (n) { return 'तुमच्या आधी ' + n + ' रुग्ण आहेत.'; },
+    yourTurn: 'तुमची पाळी आली आहे.', goIn: 'कृपया आता डॉक्टरांकडे आत जा.',
+    seen: 'आज तुम्हाला पाहिले आहे.', finished: 'लवकर बरे व्हा.',
+    waitBack: 'डॉक्टर परत येण्याची वाट पाहत आहोत.', waitNone: 'आज आणखी टोकन नाही.',
+    stayClose: 'ओपीडीजवळ राहा.',
+    mins: function (m) { return 'सुमारे ' + m + ' मिनिटे बाकी.'; },
+    hours: function (h, m) { return m ? 'सुमारे ' + h + ' तास ' + m + ' मिनिटे बाकी.' : 'सुमारे ' + h + ' तास बाकी.'; },
+    soon: 'कधीही',
+    keepOpen: '<b>हे पान उघडे ठेवा.</b> रांग पुढे सरकताच हे स्वतः बदलते.',
+    waitHome: '<b>तुम्ही घरी थांबू शकता.</b> तुमचे टोकन सुमारे 20 मिनिटे दूर असेल तेव्हा निघा.',
+    notPresent: 'तुम्हाला अनुपस्थित नोंदवले आहे.', goReception: 'कृपया रिसेप्शनवर जा.',
+    noLink: '<b>क्लिनिकने पाठवलेली लिंक उघडा.</b> तुमचे टोकन त्या लिंकमध्ये आहे.',
+    notFound: function (t) { return 'आजचे टोकन ' + t + ' सापडत नाही.'; },
+    closedDesk: 'हे टोकन आज काउंटरवर बंद केले.',
+    askDesk: 'काउंटरवर विचारा', callClinic: 'क्लिनिकला कॉल करा', orCall: 'किंवा क्लिनिकला कॉल करा.',
+    stillWaiting: 'अजून वाट पाहत आहेत', inQueueToday: 'आजची एकूण रांग',
+    updated: 'अपडेट ', live: 'लाइव्ह', reconnecting: 'पुन्हा जोडत आहे', connecting: 'जोडत आहे',
+    ago: function (s) { return s < 60 ? s + ' सेकंद पूर्वी' : Math.floor(s / 60) + ' मिनिटांपूर्वी'; },
+    noToken: 'या लिंकमध्ये टोकन नाही', notConnected: 'जोडणी नाही · पुन्हा प्रयत्न', notUpdating: 'अपडेट होत नाही'
+  },
+  ur: {
+    title: 'او پی ڈی قطار', sub: 'لائیو · خود بخود بدلتا ہے', ebNow: 'ابھی او پی ڈی میں',
+    ebMine: 'آپ کا ٹوکن', readonly: 'صرف پڑھنے کے لیے',
+    none: 'آج ابھی تک کسی کو اندر نہیں بلایا گیا۔',
+    inside: function (t, n) { return 'ٹوکن ' + t + ' اندر ہے۔' + (n ? ' ' + n + ' افراد ابھی انتظار کر رہے ہیں۔' : ''); },
+    docIn: 'ڈاکٹر او پی ڈی میں ہیں', docBreak: 'ڈاکٹر وقفے پر ہیں',
+    docWard: 'ڈاکٹر وارڈ میں ہیں', docDone: 'ڈاکٹر کا آج کا کام مکمل ہے',
+    noteIn: 'ابھی مریض دیکھ رہے ہیں۔', noteFirst: 'او پی ڈی میں ہیں۔ پہلا مریض جلد بلایا جائے گا۔',
+    noteBreakBack: function (b) { return 'تقریباً ' + b + ' بجے واپس۔ انتظار کا اندازہ روک دیا گیا ہے۔'; },
+    noteBreak: 'انتظار کا اندازہ روک دیا گیا ہے۔',
+    noteWard: 'وہ او پی ڈی واپس آئیں تو آپ کی باری شروع ہوگی۔ اندازہ روک دیا گیا ہے۔',
+    noteDone: 'آج مزید ٹوکن نہیں بلائے جائیں گے۔',
+    next: 'اگلی باری آپ کی ہے۔',
+    aheadOne: 'آپ سے پہلے 1 مریض ہے۔', ahead: function (n) { return 'آپ سے پہلے ' + n + ' مریض ہیں۔'; },
+    yourTurn: 'آپ کی باری ہے۔', goIn: 'براہ کرم اب ڈاکٹر کے پاس اندر جائیں۔',
+    seen: 'آج آپ کو دیکھ لیا گیا ہے۔', finished: 'جلدی صحت یاب ہوں۔',
+    waitBack: 'ڈاکٹر کے واپس آنے کا انتظار ہے۔', waitNone: 'آج مزید ٹوکن نہیں۔',
+    stayClose: 'او پی ڈی کے قریب رہیں۔',
+    mins: function (m) { return 'تقریباً ' + m + ' منٹ باقی۔'; },
+    hours: function (h, m) { return m ? 'تقریباً ' + h + ' گھنٹے ' + m + ' منٹ باقی۔' : 'تقریباً ' + h + ' گھنٹے باقی۔'; },
+    soon: 'کسی بھی لمحے',
+    keepOpen: '<b>یہ صفحہ کھلا رکھیں۔</b> قطار بڑھنے پر یہ خود بدلتا ہے۔',
+    waitHome: '<b>آپ گھر پر انتظار کر سکتے ہیں۔</b> جب آپ کا ٹوکن تقریباً 20 منٹ دور ہو تو نکلیں۔',
+    notPresent: 'آپ کو غیر حاضر درج کیا گیا ہے۔', goReception: 'براہ کرم ریسپشن پر جائیں۔',
+    noLink: '<b>کلینک کا بھیجا لنک کھولیں۔</b> آپ کا ٹوکن اسی لنک میں ہے۔',
+    notFound: function (t) { return 'آج کا ٹوکن ' + t + ' نہیں مل رہا۔'; },
+    closedDesk: 'یہ ٹوکن آج کاؤنٹر پر بند کیا گیا۔',
+    askDesk: 'کاؤنٹر پر پوچھیں', callClinic: 'کلینک کو کال کریں', orCall: 'یا کلینک کو کال کریں۔',
+    stillWaiting: 'ابھی انتظار میں', inQueueToday: 'آج کی کل قطار',
+    updated: 'اپ ڈیٹ ', live: 'لائیو', reconnecting: 'دوبارہ جڑ رہا ہے', connecting: 'جڑ رہا ہے',
+    ago: function (s) { return s < 60 ? s + ' سیکنڈ پہلے' : Math.floor(s / 60) + ' منٹ پہلے'; },
+    noToken: 'اس لنک میں ٹوکن نہیں', notConnected: 'رابطہ نہیں · دوبارہ کوشش', notUpdating: 'اپ ڈیٹ نہیں ہو رہا'
+  }
+};
+
+let lang = 'en';
+let lastData = null;
+
+function t() { return T[lang] || T.en; }
+
+function fmtWait(min) {
+  if (!min || min < 1) return t().soon;
+  if (min < 60) return t().mins(min);
+  const h = Math.floor(min / 60), m = min % 60;
+  return t().hours(h, m);
+}
+
+function applyLang() {
+  const L = t();
+  el.title.textContent = L.title;
+  el.sub.textContent = L.sub;
+  el.ebNow.textContent = L.ebNow;
+  el.ebMine.textContent = L.ebMine;
+  el.readonly.textContent = L.readonly;
+  paintLangBtn();
+  el.liveText.textContent = el.live.classList.contains('on') ? L.live
+    : el.live.classList.contains('off') ? L.reconnecting : L.connecting;
+  if (lastData) paint(lastData);
+}
+
+let lastNow = null;
+
+/* One state at a time. Never a wait line and a "not found" line together. */
+function paint(d) {
+  lastData = d;
+  const L = t();
+  const you = d.you;
+  const tokenFromLink = tokenNum ? String(tokenNum) : '';
+  const tokenLabel = (you && you.token) ? pad3(you.token) : (tokenFromLink ? pad3(tokenFromLink) : '');
+
+  /* A board the clinic has not written to for half an hour is not a queue
+     anyone can plan around. Say it is not updating and drop the numbers,
+     instead of freezing an old queue on screen and letting a patient believe
+     they are two places from being called in. */
+  const boardStale = boardAt > 0 && (Date.now() - boardAt) > BOARD_STALE_MS;
+  if (boardStale) {
+    el.nowToken.textContent = '\u2014';
+    el.nowToken.classList.add('dim');
+    el.nowSub.textContent = L.notUpdating;
+    el.nowStats.innerHTML = '';
+    el.docCard.hidden = true;
+    el.youCard.hidden = true;
+    el.youCard.classList.remove('turn');
+    el.aheadLine.textContent = '';
+    el.waitLine.textContent = '';
+    el.note.innerHTML = deskLine(L);
+    el.live.classList.remove('on');
+    el.live.classList.add('off');
+    el.liveText.textContent = L.notUpdating;
+    return;
+  }
+
+  /* who is inside right now */
+  const hasServing = d.servingToken !== null && d.servingToken !== undefined;
+  const waiting0 = d.connecting === true;
+  el.nowToken.textContent = (hasServing && !waiting0) ? pad3(d.servingToken) : '—';
+  el.nowToken.classList.toggle('dim', !hasServing || waiting0);
+  lastNow = d.servingToken;
+  el.nowSub.textContent = waiting0 ? L.connecting
+    : hasServing ? L.inside(pad3(d.servingToken), d.waitingCount) : L.none;
+
+  /* two plain numbers under the big token: still waiting, and the whole queue today */
+  const waitingN = Number(d.waitingCount || 0);
+  const totalN = Number(d.seenToday || 0) + waitingN + (hasServing ? 1 : 0);
+  el.nowStats.innerHTML = waiting0 ? ''
+    : '<span><b>' + waitingN + '</b> ' + L.stillWaiting + '</span>'
+      + '<span class="sep">·</span>'
+      + '<span><b>' + totalN + '</b> ' + L.inQueueToday + '</span>';
+
+  /* which of the five states this patient is in */
+  const status = you && you.found !== false ? String(you.status || 'waiting') : 'missing';
+  const state = !tokenNum ? 'nolink'
+    : status === 'missing' ? 'missing'
+    : status === 'serving' ? 'turn'
+    : status === 'done' ? 'seen'
+    : status === 'noshow' ? 'closed'
+    : 'waiting';
+
+  /* the doctor line is the clinic's own status: it shows for everyone, whether
+     or not this phone carries a patient token */
+  const ds = d.doctorState || (d.doctorIn ? 'in' : 'done');
+  const back = d.doctorBackAt ? clockTime(d.doctorBackAt) : '';
+  el.docCard.hidden = waiting0;
+  el.docPill.classList.toggle('in', ds === 'in');
+  el.docPill.classList.toggle('away', ds === 'break' || ds === 'ward');
+  el.docPill.classList.toggle('done', ds === 'done');
+  el.docText.textContent = ds === 'break' ? L.docBreak
+    : ds === 'ward' ? L.docWard
+    : ds === 'done' ? L.docDone
+    : L.docIn;
+  el.docNote.textContent = ds === 'in'
+    ? (d.servingToken ? L.noteIn : L.noteFirst)
+    : ds === 'break'
+      ? (back ? L.noteBreakBack(back) : L.noteBreak)
+      : ds === 'ward' ? L.noteWard : L.noteDone;
+
+  el.youCard.classList.remove('turn');
+  el.aheadLine.textContent = '';
+  el.waitLine.textContent = '';
+  el.note.innerHTML = '';
+
+  if (state === 'nolink') {
+    el.youCard.hidden = true;
+    el.note.innerHTML = L.noLink;
+    return;
+  }
+  if (state === 'missing') {
+    el.youCard.hidden = true;
+    el.note.innerHTML = '<b>' + L.notFound(tokenLabel || '—') + '</b> ' + deskLine(L);
+    return;
+  }
+
+  el.youCard.hidden = false;
+  el.myToken.textContent = pad3(you.token);
+
+  if (state === 'seen') {
+    el.aheadLine.textContent = L.seen;
+    el.waitLine.textContent = L.finished;
+    el.note.innerHTML = deskLine(L);
+    return;
+  }
+  if (state === 'closed') {
+    el.aheadLine.textContent = L.closedDesk;
+    el.waitLine.textContent = '';
+    el.note.innerHTML = deskLine(L);
+    return;
+  }
+  if (state === 'turn') {
+    el.youCard.classList.add('turn');
+    el.aheadLine.textContent = L.yourTurn;
+    el.waitLine.textContent = L.goIn;
+    return;
+  }
+
+  /* waiting */
+  const ahead = you.ahead || 0;
+  el.aheadLine.textContent = ahead === 0 ? L.next
+    : ahead === 1 ? L.aheadOne : L.ahead(ahead);
+
+  if (ds === 'break' || ds === 'ward') {
+    el.waitLine.textContent = L.waitBack;
+  } else if (ds === 'done') {
+    el.waitLine.textContent = L.waitNone;
+  } else {
+    el.waitLine.textContent = ahead === 0 ? L.stayClose : fmtWait(you.waitMin);
+  }
+  el.note.innerHTML = ahead === 0 ? L.keepOpen : L.waitHome;
+}
+
+/* "Ask at the desk, or call the clinic" - the call line appears only once a
+   number is set, and it is a real tap-to-call link. */
+let CLINIC_PHONE = '';
+
+function deskLine(L) {
+  if (!CLINIC_PHONE) return L.askDesk + '.';
+  const tel = CLINIC_PHONE.replace(/[^0-9+]/g, '');
+  return L.askDesk + ', <a class="call" href="tel:' + tel + '">' + L.callClinic + '</a>.';
+}
+
+function setLive(ok) {
+  el.live.classList.toggle('on', ok === true);
+  el.live.classList.toggle('off', ok === false);
+  el.liveText.textContent = ok === true ? t().live : (ok === false ? t().reconnecting : t().connecting);
+}
+
+let lastOk = 0;
+function paintUpdated() {
+  if (!lastOk) return;
+  /* age counts from the board's own updatedAt, so a stale board cannot pass
+     for a live one just because this phone fetched it a second ago */
+  const stamp = boardAt || lastOk;
+  const secs = Math.max(0, Math.round((Date.now() - stamp) / 1000));
+  el.updated.textContent = t().updated + clockTime(stamp)
+    + (secs >= 5 ? '  ·  ' + t().ago(secs) : '');
+  const stale = boardAt > 0 && (Date.now() - boardAt) > BOARD_STALE_MS;
+  el.updated.classList.toggle('stale', stale);
+  if (stale) el.updated.textContent = t().updated + clockTime(stamp) + '  ·  ' + t().notUpdating;
+}
+
+/* One listener. Firestore pushes the document the moment the clinic changes it,
+   so the patient's screen updates in about a second without anyone refreshing. */
+let snapData = null;
+
+function youFrom(d) {
+  if (!tokenNum) return null;
+  const list = Array.isArray(d.tokens) ? d.tokens : [];
+  let me = null;
+  for (let i = 0; i < list.length; i++) {
+    if (Number(list[i].t) === tokenNum) { me = list[i]; break; }
+  }
+  if (!me) return null;
+  const st = me.s === 'done' ? 'done'
+    : me.s === 'noshow' ? 'noshow'
+    : me.s === 'serving' ? 'serving' : 'waiting';
+  let ahead = 0;
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    if (Number(r.t) < tokenNum && (r.s === 'waiting' || r.s === 'serving' || !r.s)) ahead++;
+  }
+  const per = Number(d.avgWaitMin || 0);
+  return {
+    found: true,
+    token: tokenNum,
+    status: st,
+    ahead: ahead,
+    waitMin: ahead * per,
+    lang: me.lang === 'kn' ? 'kn' : 'en',
+  };
+}
+
+function paintFrom(d) {
+  snapData = d;
+  boardAt = Number(d.updatedAt || 0) || 0;
+  const tb = document.getElementById('testbar');
+  if (tb) tb.hidden = d.testBoard !== true;
+  if (typeof d.clinicPhone === 'string') CLINIC_PHONE = d.clinicPhone;
+  const you = youFrom(d);
+  if (!langPicked && you && you.lang) {
+    lang = (you.lang === 'kn' || you.lang === 'hi' || you.lang === 'ur' || you.lang === 'mr') ? you.lang : 'en';
+    applyLang();
+  }
+  paint({
+    servingToken: (d.servingToken === 0 || d.servingToken) ? Number(d.servingToken) : null,
+    waitingCount: Number(d.waitingCount || 0),
+    seenToday: Number(d.seenToday || 0),
+    doctorState: d.doctorState || 'in',
+    doctorBackAt: d.doctorBackAt || null,
+    you: you,
+  });
+}
+
+let langPicked = false;
+const LANGS = ['en', 'hi', 'ur', 'mr', 'kn'];
+const LANG_CODE = { en: 'EN', hi: 'HI', ur: 'UR', mr: 'MR', kn: 'KN' };
+const langModal = document.getElementById('langModal');
+function paintLangBtn() {
+  document.getElementById('langCode').textContent = LANG_CODE[lang] || 'EN';
+  document.querySelectorAll('.lm-row').forEach(r => r.classList.toggle('on', r.dataset.lang === lang));
+  document.documentElement.setAttribute('dir', lang === 'ur' ? 'rtl' : 'ltr');
+  document.documentElement.setAttribute('lang', lang);
+}
+function openLang() { langModal.hidden = false; requestAnimationFrame(() => langModal.classList.add('open')); }
+function closeLang() { langModal.classList.remove('open'); langModal.hidden = true; }
+document.getElementById('langBtn').addEventListener('click', openLang);
+document.getElementById('lmClose').addEventListener('click', closeLang);
+langModal.addEventListener('click', e => {
+  if (e.target === langModal) { closeLang(); return; }
+  const row = e.target.closest('.lm-row');
+  if (!row) return;
+  const next = row.dataset.lang;
+  if (LANGS.indexOf(next) < 0) return;
+  lang = next;
+  langPicked = true;
+  try { localStorage.setItem('clinic.lang', lang); } catch (err) {}
+  applyLang();
+  closeLang();
+});
+
+/* the patient's own language comes from the Sheet; the switch overrides it */
+/* a language the patient picked on this phone stays picked, even after a reload */
+try {
+  const saved = localStorage.getItem('clinic.lang');
+  if (saved && T[saved]) { lang = saved; langPicked = true; }
+} catch (err) {}
+applyLang();
+
+/* Starts the listener once. If the phone loses the connection Firestore reconnects
+   on its own and re-sends the document, so there is nothing to retry by hand. */
+let started = false;
+async function startLive() {
+  if (started) return;
+  started = true;
+  setLive(null);
+  try {
+    const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const app = appMod.initializeApp(CONFIG.firebase);
+    const db = fsMod.getFirestore(app);
+    fsMod.onSnapshot(fsMod.doc(db, CONFIG.docPath), { includeMetadataChanges: true }, snap => {
+      const fresh = !snap.metadata.fromCache;
+      if (fresh) { lastOk = Date.now(); setLive(true); paintUpdated(); }
+      if (!snap.exists()) {
+        if (fresh) paint({ servingToken: null, waitingCount: 0, seenToday: 0, doctorState: 'in', you: null, connecting: false });
+        return;
+      }
+      paintFrom(snap.data());
+    }, () => {
+      setLive(false);
+      el.updated.textContent = t().notConnected;
+    });
+  } catch (err) {
+    setLive(false);
+    el.updated.textContent = t().notConnected;
+  }
+}
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) paintUpdated(); });
+setInterval(() => { if (!document.hidden) paintUpdated(); }, 1000);
+if (!tokenNum) {
+  setLive(null);
+  paint({ servingToken: null, waitingCount: 0, seenToday: 0, doctorState: 'in', you: null, connecting: true });
+  el.updated.textContent = t().noToken;
+}
+startLive();
+
+/* Add to Home Screen - the honest version.
+   Android/Chrome: a real button that opens the browser's own install sheet.
+   iPhone/Safari: Apple gives no button, so the page shows Share, then Add to Home Screen. */
+(function installCard() {
+  const box = document.getElementById('install');
+  if (!box) return;
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua);
+  const standalone = window.navigator.standalone === true
+    || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (standalone) return;
+  box.hidden = false;
+  const btn = document.getElementById('installBtn');
+  const hint = document.getElementById('installHint');
+  if (ios) {
+    if (btn) btn.hidden = true;
+    if (hint) hint.innerHTML = '<b>Add to Home Screen:</b> tap the Share button '
+      + '<span style="font-size:16px">\u2191</span> at the bottom of Safari, then '
+      + '<b>Add to Home Screen</b>.';
+  } else if (window.__deferredInstall) {
+    if (hint) hint.textContent = 'Keep this page on your phone like an app.';
+  } else {
+    if (btn) btn.hidden = true;
+    if (hint) hint.textContent = 'To keep this page on your phone, open the browser menu and choose "Add to Home screen".';
+  }
+})();
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  window.__deferredInstall = e;
+  const btn = document.getElementById('installBtn');
+  const hint = document.getElementById('installHint');
+  if (btn) { btn.hidden = false; btn.onclick = async () => { e.prompt(); await e.userChoice; btn.hidden = true; }; }
+  if (hint) hint.textContent = 'Keep this page on your phone like an app.';
+});
+</script>
+</body>
+</html>
